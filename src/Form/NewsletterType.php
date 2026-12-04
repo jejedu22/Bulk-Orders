@@ -57,7 +57,7 @@ class NewsletterType extends AbstractType
                     $qb = $repository->createQueryBuilder('j')
                         ->where('COALESCE(j.dateLivraison, j.date) >= :today')
                         ->setParameter('today', new \DateTime('today'))
-                        ->orderBy('j.date', 'ASC');
+                        ->orderBy('j.date', 'DESC');
                     if (null !== $current) {
                         $qb->orWhere('j = :current')->setParameter('current', $current);
                     }
@@ -74,6 +74,11 @@ class NewsletterType extends AbstractType
                     return $label . sprintf(' (%d commande%s)', $count, $count > 1 ? 's' : '');
                 },
                 'help' => 'Ventes à venir uniquement. Seuls les abonnés qui ont commandé sur la vente choisie reçoivent la newsletter.',
+            ])
+            ->add('adherentsOnly', CheckboxType::class, [
+                'label' => 'Adhérents à jour uniquement',
+                'required' => false,
+                'help' => 'Seuls les abonnés dont l\'adhésion couvre le jour de l\'envoi la reçoivent (en plus des groupes et de la vente choisis). Le nombre de destinataires est recalculé à l\'envoi.',
             ])
             ->add('content', TextareaType::class, [
                 'label' => 'Contenu',

@@ -82,7 +82,7 @@ class AccessControlTest extends WebTestCase
     public static function adminActions(): iterable
     {
         yield 'validation du paiement' => ['/confirme/%commande%'];
-        yield 'export CSV' => ['/exportcsv/%jour%'];
+        yield 'export Excel' => ['/exportxlsx/%jour%'];
         yield 'remise d\'une commande' => ['/livree/%commande%'];
         yield 'remise d\'une ligne' => ['/livree/ligne/%ligne%'];
     }
@@ -131,7 +131,6 @@ class AccessControlTest extends WebTestCase
     {
         yield 'contact' => ['GET', '/contact'];
         yield 'ancienne prise de commande' => ['GET', '/commande/new'];
-        yield 'création d\'utilisateur' => ['GET', '/user/new'];
         yield 'liste des lignes de commande' => ['GET', '/ligne/commande/'];
         yield 'nouvelle ligne de commande' => ['GET', '/ligne/commande/new'];
         yield 'modification de ligne de commande' => ['GET', '/ligne/commande/1/edit'];

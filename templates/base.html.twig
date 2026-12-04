@@ -112,6 +112,12 @@
                                     <p>{{ 'menu.synthesis'|trans }}</p>
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a href="{{ path('benevolat_index') }}" class="nav-link {{ current_route starts with 'benevolat_' or current_route == 'distribution_jour' ? 'active' }}">
+                                    <i class="fas fa-hands-helping nav-icon"></i>
+                                    <p>Bénévolat</p>
+                                </a>
+                            </li>
                             {% endif %}
 
                             {% if is_granted('ROLE_ADMIN') %}
@@ -150,7 +156,7 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a href="{{ path('jour_distrib_index') }}" class="nav-link {{ current_route starts with 'jour_distrib' ? 'active' }}">
+                                <a href="{{ path('jour_distrib_index') }}" class="nav-link {{ current_route starts with 'jour_distrib' or (current_route starts with 'distribution_' and current_route != 'distribution_jour') ? 'active' }}">
                                     <i class="far fa-calendar-alt nav-icon"></i>
                                     <p>{{ 'menu.admin.add_day'|trans }}</p>
                                 </a>
@@ -173,7 +179,13 @@
                                     <p>{{ 'menu.admin.newsletter'|trans }}</p>
                                 </a>
                             </li>
-                            {% set settings_open = current_route starts with 'settings_' or current_route starts with 'user_' %}
+                            <li class="nav-item">
+                                <a href="{{ path('user_index') }}" class="nav-link {{ current_route starts with 'user_' ? 'active' }}">
+                                    <i class="fas fa-id-card nav-icon"></i>
+                                    <p>Adhérents</p>
+                                </a>
+                            </li>
+                            {% set settings_open = current_route starts with 'settings_' %}
                             <li class="nav-item has-treeview {{ settings_open ? 'menu-open' }}">
                                 <a href="#" class="nav-link {{ settings_open ? 'active' }}">
                                     <i class="fas fa-cog nav-icon"></i>
@@ -181,7 +193,7 @@
                                 </a>
                                 <ul class="nav nav-treeview">
                                     <li class="nav-item">
-                                        <a href="{{ path('settings_index') }}" class="nav-link {{ current_route starts with 'settings_' and current_route != 'settings_mailjet' ? 'active' }}">
+                                        <a href="{{ path('settings_index') }}" class="nav-link {{ current_route starts with 'settings_' and current_route not in ['settings_mailjet', 'settings_helloasso', 'settings_adhesion'] ? 'active' }}">
                                             <i class="fas fa-sliders-h nav-icon"></i>
                                             <p>{{ 'menu.admin.parameter.config'|trans }}</p>
                                         </a>
@@ -193,9 +205,15 @@
                                         </a>
                                     </li>
                                     <li class="nav-item">
-                                        <a href="{{ path('user_index') }}" class="nav-link {{ current_route starts with 'user_' ? 'active' }}">
-                                            <i class="fas fa-users nav-icon"></i>
-                                            <p>{{ 'menu.admin.parameter.user'|trans }}</p>
+                                        <a href="{{ path('settings_helloasso') }}" class="nav-link {{ current_route == 'settings_helloasso' ? 'active' }}">
+                                            <i class="fas fa-credit-card nav-icon"></i>
+                                            <p>{{ 'menu.admin.parameter.helloasso'|trans }}</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a href="{{ path('settings_adhesion') }}" class="nav-link {{ current_route == 'settings_adhesion' ? 'active' }}">
+                                            <i class="fas fa-id-card nav-icon"></i>
+                                            <p>Adhésions</p>
                                         </a>
                                     </li>
                                 </ul>

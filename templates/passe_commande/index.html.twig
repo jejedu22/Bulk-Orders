@@ -33,13 +33,13 @@
         <div class="card-grid wide">
         {% for jour_distrib in jours %}
             {% set jour = jour_distrib.jour %}
-            {% set open = (jour.poidRestant < jour.total or jour.total == 0) and jour.date|date('Y-m-d') > today and jour.closed == false and jour_distrib.test_user_commande == false %}
+            {% set open = (jour.poidRestant < jour.total or jour.total == 0) and jour.commandesOuvertes and jour_distrib.test_user_commande == false %}
             {% set tag = open ? 'a' : 'div' %}
             <{{ tag }} {% if open %}href="{{ path('passe_commande_new', {'idJourDistrib': jour.id}) }}"{% endif %} class="tile {{ open ? '' : 'is-muted' }}">
                 <div class="d-flex" style="gap: .9rem">
                     {{ include('passe_commande/_date_badge.html.twig', {'date': jour.date}) }}
                     <div class="flex-grow-1" style="min-width: 0">
-                        <div class="tile-title">Commande jusqu'au {{ jour.date|format_date('long', locale='fr') }}</div>
+                        <div class="tile-title">Commande jusqu'au {{ jour.date|format_date('long', locale='fr') }} à 23 h 59</div>
                         <div class="tile-sub">
                             <i class="fas fa-truck mr-1"></i>
                             {{ jour.dateLivraison ? 'Livraison le ' ~ jour.dateLivraison|format_date('full', locale='fr') : 'Date de livraison non renseignée' }}
@@ -65,7 +65,7 @@
                         <span class="pill pill-muted"><i class="fas fa-lock"></i> Fermée</span>
                     {% elseif jour_distrib.test_user_commande %}
                         <span class="pill pill-success"><i class="fas fa-check"></i> Commande déjà passée</span>
-                    {% elseif jour.date|date('Y-m-d') <= today %}
+                    {% elseif not jour.commandesOuvertes %}
                         <span class="pill pill-muted"><i class="fas fa-hourglass-end"></i> Commandes terminées</span>
                     {% elseif not open %}
                         <span class="pill pill-danger"><i class="fas fa-weight-hanging"></i> Complet</span>

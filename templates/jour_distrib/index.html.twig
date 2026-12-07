@@ -32,7 +32,7 @@
                 <a href="{{ path('jour_distrib_edit', {'id': jour_distrib.id}) }}" class="row-item {{ jour_distrib.date|date('Y-m-d') < today ? 'is-muted' }}">
                     {{ include('passe_commande/_date_badge.html.twig', {'date': jour_distrib.date}) }}
                     <span class="row-main">
-                        <span class="row-title d-block">Commandes jusqu'au {{ jour_distrib.date|format_date('full', locale='fr') }}</span>
+                        <span class="row-title d-block">Commandes jusqu'au {{ jour_distrib.date|format_date('full', locale='fr') }} à 23 h 59</span>
                         <span class="row-meta d-block">
                             <span>{{ jour_distrib.dateLivraison ? 'Livraison le ' ~ jour_distrib.dateLivraison|format_date('long', locale='fr') : 'Livraison non renseignée' }}</span>
                             <span>{{ jour_distrib.commandes|length }} commande{{ jour_distrib.commandes|length > 1 ? 's' }}</span>
@@ -45,7 +45,7 @@
                         {% if jour_distrib.creneaux is not empty %}<span class="pill pill-muted"><i class="fas fa-clock"></i> {{ jour_distrib.creneaux|length }} créneaux</span>{% endif %}
                         {% if jour_distrib.closed %}
                             <span class="pill pill-muted"><i class="fas fa-lock"></i> Fermée</span>
-                        {% elseif jour_distrib.date|date('Y-m-d') <= today %}
+                        {% elseif not jour_distrib.commandesOuvertes %}
                             <span class="pill pill-muted">Terminée</span>
                         {% else %}
                             <span class="pill pill-success">Ouverte</span>

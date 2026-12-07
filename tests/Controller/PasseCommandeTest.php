@@ -150,6 +150,49 @@ class PasseCommandeTest extends WebTestCase
         $this->assertSelectorExists('.alert-warning');
     }
 
+    public function testOrdersAreAcceptedOnTheDeadlineDay(): void
+    {
+        // Date limite aujourd'hui : commandes possibles jusqu'à 23 h 59
+        $farine = $this->createProduct('Farine', 5);
+        $jour = $this->createJourDistrib([$farine], 0, false, false, 'today');
+
+        $this->login($this->createUser());
+        $crawler = $this->client->request('GET', '/');
+        $this->assertCount(1, $crawler->filter(sprintf('a[href="/new/%d"]', $jour->getId())));
+        $this->assertStringContainsString('à 23 h 59', $crawler->filter('.tile-title')->text());
+
+        $this->submitOrder($jour, [[$farine->getId(), 1]]);
+
+        $this->assertRedirectsTo('/commande/');
+        $this->assertCount(1, $this->em()->getRepository(Commande::class)->findAll());
+    }
+
+    public function testOrdersAreRefusedAfterTheDeadlineDay(): void
+    {
+        // Date limite hier : la vente n'est plus proposée
+        $farine = $this->createProduct('Farine', 5);
+        $jour = $this->createJourDistrib([$farine], 0, false, false, '-1 day');
+
+        $this->login($this->createUser());
+        $crawler = $this->client->request('GET', '/');
+        $this->assertCount(0, $crawler->filter('a[href^="/new/"]'));
+
+        // Refus côté serveur aussi, même en appelant la page directement
+        $this->client->request('GET', '/new/'.$jour->getId());
+        $this->assertRedirectsTo('/');
+
+        $this->client->request('POST', '/new/'.$jour->getId(), [
+            'commande' => [
+                'jourDistrib' => $jour->getId(),
+                'ligneCommandes' => [['product' => $farine->getId(), 'quantite' => 1, 'livree' => 0]],
+                'livree' => 0,
+                'confirmed' => 0,
+            ],
+        ]);
+        $this->assertRedirectsTo('/');
+        $this->assertCount(0, $this->em()->getRepository(Commande::class)->findAll());
+    }
+
     public function testUnknownDistributionDayReturns404(): void
     {
         $this->login($this->createUser());

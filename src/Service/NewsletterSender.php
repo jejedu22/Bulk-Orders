@@ -60,7 +60,7 @@ class NewsletterSender
     public function orderUrl(Newsletter $newsletter): string
     {
         $jour = $newsletter->getJourDistrib();
-        if (null !== $jour && !$jour->getClosed() && $jour->getDate() > new \DateTime('today')) {
+        if (null !== $jour && $jour->isCommandesOuvertes()) {
             return $this->urlGenerator->generate('passe_commande_new', ['idJourDistrib' => $jour->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
         }
 

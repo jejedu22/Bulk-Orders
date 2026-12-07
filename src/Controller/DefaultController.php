@@ -210,7 +210,8 @@ class DefaultController extends AbstractController
             throw $this->createNotFoundException('Vente introuvable.');
         }
         $products = $jourDistrib->getProducts();
-        if ( $jourDistrib->getClosed() === false ) {
+        // Vente fermée ou date limite passée (le jour même, jusqu'à 23 h 59)
+        if ($jourDistrib->isCommandesOuvertes()) {
     
             $form = $this->createForm(CommandeType::class, $commande, [
                 'products' => $products, 

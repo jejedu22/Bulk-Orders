@@ -79,6 +79,26 @@ class JourDistrib
     }
 
     /**
+     * Fin des commandes : le jour de la date limite à 23 h 59 (inclus).
+     */
+    public function getFinCommandes(): ?\DateTimeImmutable
+    {
+        return null !== $this->date ? \DateTimeImmutable::createFromInterface($this->date)->setTime(23, 59, 59) : null;
+    }
+
+    /**
+     * Commandes acceptées : vente non fermée et date limite pas encore passée.
+     * Le poids disponible et la limite d'une commande par personne sont
+     * vérifiés à part.
+     */
+    public function isCommandesOuvertes(?\DateTimeInterface $maintenant = null): bool
+    {
+        $fin = $this->getFinCommandes();
+
+        return !$this->closed && null !== $fin && ($maintenant ?? new \DateTimeImmutable()) <= $fin;
+    }
+
+    /**
      * @return Collection|Commande[]
      */
     public function getCommandes(): Collection

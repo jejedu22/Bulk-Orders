@@ -58,6 +58,7 @@ class JourDistribType extends AbstractType
         $builder
             ->add('date', DateType::class, [
                 'label' => 'jour_distrib.form.date_limite',
+                'help' => 'Les commandes sont acceptées jusqu\'à 23 h 59 ce jour-là.',
                 'widget' => 'single_text',
                 // 'attr' => ['class' => 'ui-datepicker'],
                 // 'format' => 'dd/MM/yyyy',

@@ -188,8 +188,11 @@ class NewsletterSenderTest extends TestCase
 
         $open = $this->newsletter()->setJourDistrib($this->sale('+5 days', false));
         $this->assertSame('https://example.org/new/12', $sender->orderUrl($open));
+        // Date limite aujourd'hui : commandes ouvertes jusqu'à 23 h 59
+        $lastDay = $this->newsletter()->setJourDistrib($this->sale('today', false));
+        $this->assertSame('https://example.org/new/12', $sender->orderUrl($lastDay));
 
-        foreach ([$this->sale('+5 days', true), $this->sale('-1 day', false), $this->sale('today', false)] as $unavailable) {
+        foreach ([$this->sale('+5 days', true), $this->sale('-1 day', false)] as $unavailable) {
             $this->assertSame('https://example.org/', $sender->orderUrl($this->newsletter()->setJourDistrib($unavailable)));
         }
     }

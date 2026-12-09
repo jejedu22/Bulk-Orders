@@ -21,6 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 use App\Service\CommandeConfirmation;
 use App\Service\MailSender;
+use App\Service\PlafondAdherent;
 use App\Service\SalesExport;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,7 +38,7 @@ class DefaultController extends AbstractController
     }
 
     #[Route('/', name: 'passe_commande_index', methods: ['GET'])]
-    public function index(JourDistribRepository $jourDistribRepository): Response
+    public function index(JourDistribRepository $jourDistribRepository, PlafondAdherent $plafond): Response
     {
         $jourDistribs = $jourDistribRepository->findAllActive();
         $tableJours = [];
@@ -55,7 +56,12 @@ class DefaultController extends AbstractController
                     }
                 }
             }
-            array_push ($tableJours, ['jour' => $jourDistrib, 'test_user_commande' => $testUser]);
+            array_push ($tableJours, [
+                'jour' => $jourDistrib,
+                'test_user_commande' => $testUser,
+                // Plafond par adhérent déjà atteint par l'utilisateur connecté
+                'plafond_atteint' => $this->getUser() && $jourDistrib->hasPlafondAdherent() && $plafond->isAtteint($this->getUser(), $jourDistrib),
+            ]);
         }
         
         // Commandes validées dont le créneau de retrait (obligatoire) reste à choisir
@@ -202,7 +208,7 @@ class DefaultController extends AbstractController
     }
 
     #[Route('/new/{idJourDistrib}', name: 'passe_commande_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, int $idJourDistrib, JourDistribRepository $jourDistribRepository, MailSender $mailSender, TranslatorInterface $translator): Response
+    public function new(Request $request, int $idJourDistrib, JourDistribRepository $jourDistribRepository, MailSender $mailSender, TranslatorInterface $translator, PlafondAdherent $plafond): Response
     {
         $commande = new Commande();
         $jourDistrib = $jourDistribRepository->find($idJourDistrib);
@@ -230,8 +236,17 @@ class DefaultController extends AbstractController
                 }
                 // On récupère la somme des poids des product de la commande
                 $poidCommande = 0;
+                $montantCommande = 0;
                 foreach ($form->getData()->getLigneCommandes() as $ligneCommande ){
                     $poidCommande += $ligneCommande->getproduct()->getConditionnement() * floatval($ligneCommande->getQuantite());
+                    $montantCommande += $ligneCommande->getproduct()->getPrixInit() * floatval($ligneCommande->getQuantite());
+                }
+
+                // Plafond par adhérent (poids ou montant), toutes ses commandes de la vente comprises
+                if ($message = $plafond->depassement($this->getUser(), $jourDistrib, $poidCommande, $montantCommande)) {
+                    $this->addFlash('warning', $message);
+
+                    return $this->redirectToRoute('passe_commande_new', ['idJourDistrib' => $jourDistrib->getId()]);
                 }
                 
                 // Si l'utilisateur n'as pas passé de commande
@@ -290,6 +305,8 @@ class DefaultController extends AbstractController
                 'form' => $form->createView(),
                 'products' => $products,
                 'jourDistrib' => $jourDistrib,
+                // Ce que l'adhérent peut encore commander sur la vente (null = pas de limite)
+                'reste' => $plafond->reste($this->getUser(), $jourDistrib),
                 ]);
         } 
         else {

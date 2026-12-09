@@ -9,7 +9,9 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Validator\Constraints\Positive;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -80,6 +82,22 @@ class JourDistribType extends AbstractType
             ->add('limite', CheckboxType::class,[
                 'label' => 'jour_distrib.form.limite',
                 'required' => false,
+            ])
+            // Plafonds par adhérent : toutes les commandes d'un même adhérent sur la vente sont additionnées
+            ->add('maxMontantParAdherent', MoneyType::class, [
+                'label' => 'Montant maximum par adhérent',
+                'required' => false,
+                'help' => 'Vide : pas de limite. Calculé sur le prix initial des produits, celui affiché à la commande.',
+                'constraints' => [new Positive(message: 'Le montant maximum doit être supérieur à 0.')],
+            ])
+            ->add('maxPoidsParAdherent', NumberType::class, [
+                'label' => 'Poids maximum par adhérent (kg)',
+                'required' => false,
+                'html5' => true,
+                'scale' => 3,
+                'attr' => ['step' => 'any', 'min' => 0],
+                'help' => 'Vide : pas de limite. Conditionnement × quantité, comme le poids total de la vente.',
+                'constraints' => [new Positive(message: 'Le poids maximum doit être supérieur à 0.')],
             ])
             ->add('lieu', TextType::class, [
                 'label' => 'Lieu de la distribution',

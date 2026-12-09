@@ -7,6 +7,7 @@
 {% block body %}
 {% set jour = jourDistrib %}
 {% set available = jour.total != 0 ? max(0, jour.total - jour.poidRestant|default(0)) : null %}
+{% set reste = reste ?? {'poids': null, 'montant': null} %}
 <div class="col-12" data-filter-scope>
     <a href="{{ path('passe_commande_index') }}" class="back-link"><i class="fas fa-arrow-left mr-1"></i> Ventes en cours</a>
     <div class="page-head">
@@ -16,6 +17,16 @@
                 {{ jour.dateLivraison ? 'Livraison le ' ~ jour.dateLivraison|format_date('full', locale='fr') : 'Date de livraison non renseignée' }}
                 {% if available is not null %} · <strong>{{ available|round(1, 'floor')|format_number(locale='fr') }} kg</strong> encore disponibles{% endif %}
             </p>
+            {% if jour.hasPlafondAdherent %}
+                <p class="subtitle mb-0" id="plafond-adherent">
+                    <i class="fas fa-user-check mr-1"></i>{{ include('passe_commande/_plafond.html.twig', {'jour': jour}) }} :
+                    vous pouvez encore commander
+                    {%- set restes = [] -%}
+                    {%- if reste.montant is not null %}{% set restes = restes|merge([reste.montant|format_currency('EUR', locale='fr')]) %}{% endif -%}
+                    {%- if reste.poids is not null %}{% set restes = restes|merge([reste.poids|round(2, 'floor')|format_number(locale='fr') ~ ' kg']) %}{% endif %}
+                    <strong>{{ restes|join(' et ') }}</strong>.
+                </p>
+            {% endif %}
         </div>
     </div>
 
@@ -35,7 +46,7 @@
         {% endif %}
     </div>
 
-    {{ form_start(form, {'attr': {'id': 'order-form', 'novalidate': 'novalidate', 'data-available': available is null ? '' : available}}) }}
+    {{ form_start(form, {'attr': {'id': 'order-form', 'novalidate': 'novalidate', 'data-available': available is null ? '' : available, 'data-max-weight': reste.poids is null ? '' : reste.poids, 'data-max-amount': reste.montant is null ? '' : reste.montant}}) }}
         {% for group in groups %}
             <section class="cat-section" data-filter-group>
                 {{ include('category/_section_title.html.twig', {'category': group.category}) }}
@@ -80,6 +91,8 @@
                 <div class="total num" id="order-total">0,00 €</div>
                 <div class="detail"><span id="order-count">Aucun produit</span> · <span id="order-weight" class="num">0 kg</span>
                     <span id="order-over" class="over d-none">· dépasse les {{ available is not null ? available|round(1, 'floor')|format_number(locale='fr') }} kg disponibles</span>
+                    {% if reste.poids is not null %}<span id="order-over-weight" class="over d-none">· dépasse votre plafond ({{ reste.poids|round(2, 'floor')|format_number(locale='fr') }} kg restants)</span>{% endif %}
+                    {% if reste.montant is not null %}<span id="order-over-amount" class="over d-none">· dépasse votre plafond ({{ reste.montant|format_currency('EUR', locale='fr') }} restants)</span>{% endif %}
                 </div>
             </div>
             <a href="{{ path('passe_commande_index') }}" class="btn btn-soft hide-xs">Annuler</a>
@@ -95,6 +108,9 @@
     var form = document.getElementById('order-form');
     var items = form.querySelectorAll('[data-product]');
     var available = form.dataset.available === '' ? null : parseFloat(form.dataset.available);
+    // Plafond par adhérent : ce qui reste à commander sur la vente (vide = pas de limite)
+    var maxWeight = form.dataset.maxWeight === '' ? null : parseFloat(form.dataset.maxWeight);
+    var maxAmount = form.dataset.maxAmount === '' ? null : parseFloat(form.dataset.maxAmount);
     var money = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
     var number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
@@ -114,11 +130,15 @@
             count += qty;
         });
         var over = available !== null && weight > available + 1e-9;
+        var overWeight = maxWeight !== null && weight > maxWeight + 1e-6;
+        var overAmount = maxAmount !== null && total > maxAmount + 1e-6;
+        if (maxWeight !== null) { document.getElementById('order-over-weight').classList.toggle('d-none', !overWeight); }
+        if (maxAmount !== null) { document.getElementById('order-over-amount').classList.toggle('d-none', !overAmount); }
         document.getElementById('order-total').textContent = money.format(total);
         document.getElementById('order-weight').textContent = number.format(weight) + ' kg';
         document.getElementById('order-count').textContent = count === 0 ? 'Aucun produit' : count + ' article' + (count > 1 ? 's' : '');
         document.getElementById('order-over').classList.toggle('d-none', !over);
-        document.getElementById('order-submit').disabled = count === 0 || over;
+        document.getElementById('order-submit').disabled = count === 0 || over || overWeight || overAmount;
     }
 
     items.forEach(function (item) {

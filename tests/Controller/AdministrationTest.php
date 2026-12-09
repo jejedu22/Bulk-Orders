@@ -122,6 +122,50 @@ class AdministrationTest extends WebTestCase
         $this->assertTrue($jour->getLimite());
         $this->assertFalse((bool) $jour->getClosed());
         $this->assertCount(2, $jour->getProducts());
+        // Plafonds par adhérent laissés vides : pas de limite
+        $this->assertNull($jour->getMaxMontantParAdherent());
+        $this->assertNull($jour->getMaxPoidsParAdherent());
+        $this->assertFalse($jour->hasPlafondAdherent());
+    }
+
+    public function testSetLimitsPerMember(): void
+    {
+        $jour = $this->createJourDistrib([$this->createProduct()]);
+
+        $crawler = $this->client->request('GET', '/jour/distrib/'.$jour->getId().'/edit');
+        $this->client->submit($crawler->filter('form[name="jour_distrib"]')->form([
+            'jour_distrib[maxMontantParAdherent]' => '900',
+            'jour_distrib[maxPoidsParAdherent]' => '12,5',
+        ]));
+
+        $this->assertRedirectsTo('/jour/distrib/');
+        $jour = $this->reload(JourDistrib::class, $jour->getId());
+        $this->assertEquals(900, $jour->getMaxMontantParAdherent());
+        $this->assertEquals(12.5, $jour->getMaxPoidsParAdherent());
+
+        // Vider un champ supprime la limite
+        $crawler = $this->client->request('GET', '/jour/distrib/'.$jour->getId().'/edit');
+        $this->client->submit($crawler->filter('form[name="jour_distrib"]')->form([
+            'jour_distrib[maxPoidsParAdherent]' => '',
+        ]));
+        $jour = $this->reload(JourDistrib::class, $jour->getId());
+        $this->assertEquals(900, $jour->getMaxMontantParAdherent());
+        $this->assertNull($jour->getMaxPoidsParAdherent());
+    }
+
+    public function testLimitsPerMemberMustBePositive(): void
+    {
+        $jour = $this->createJourDistrib([$this->createProduct()]);
+
+        $crawler = $this->client->request('GET', '/jour/distrib/'.$jour->getId().'/edit');
+        $this->client->submit($crawler->filter('form[name="jour_distrib"]')->form([
+            'jour_distrib[maxMontantParAdherent]' => '-10',
+        ]));
+
+        // Formulaire réaffiché avec l'erreur
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('form[name="jour_distrib"]', 'doit être supérieur à 0');
+        $this->assertNull($this->reload(JourDistrib::class, $jour->getId())->getMaxMontantParAdherent());
     }
 
     public function testEditDistributionDay(): void

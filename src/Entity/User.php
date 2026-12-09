@@ -65,7 +65,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private $newsletterDeliveries;
 
     #[ORM\ManyToMany(targetEntity: NewsletterGroup::class, mappedBy: 'users')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
     private $newsletterGroups;
 
     // Postes de bénévole pris lors des distributions
@@ -74,7 +74,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     // Adhésions (cotisations), de la plus récente à la plus ancienne
     #[ORM\OneToMany(targetEntity: Adhesion::class, mappedBy: 'user', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['dateFin' => 'DESC', 'id' => 'DESC'])]
+    #[ORM\OrderBy(['dateFin' => \SortDirection::Descending, 'id' => \SortDirection::Descending])]
     private $adhesions;
 
     public function __construct()

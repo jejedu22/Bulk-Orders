@@ -61,7 +61,7 @@ class ResetPasswordController extends AbstractController
     public function checkEmail(): Response
     {
         // We prevent users from directly accessing this page
-        if (!$this->canCheckEmail()) {
+        if (null === $this->getTokenObjectFromSession()) {
             return $this->redirectToRoute('app_forgot_password_request');
         }
 
@@ -134,11 +134,11 @@ class ResetPasswordController extends AbstractController
             'mail' => $emailFormData,
         ]);
 
-        // Marks that you are allowed to see the app_check_email page.
-        $this->setCanCheckEmailInSession();
-
-        // Do not reveal whether a user account was found or not.
+        // Do not reveal whether a user account was found or not: a fake token
+        // lets the app_check_email page display the same way.
         if (!$user) {
+            $this->setTokenObjectInSession($this->resetPasswordHelper->generateFakeResetToken());
+
             return $this->redirectToRoute('app_check_email');
         }
 
@@ -152,10 +152,13 @@ class ResetPasswordController extends AbstractController
 
             return $this->redirectToRoute('app_forgot_password_request');
         }
+
         try {
             $email = $mailSender->withSender(new TemplatedEmail());
         } catch (\LogicException $e) {
             // Erreur journalisée par MailSender
+            $this->setTokenObjectInSession($resetToken);
+
             return $this->redirectToRoute('app_check_email');
         }
         $email
@@ -171,6 +174,10 @@ class ResetPasswordController extends AbstractController
         ;
 
         $mailSender->send($email);
+
+        // Marks that you are allowed to see the app_check_email page.
+        // (after sending: this clears the token from the object)
+        $this->setTokenObjectInSession($resetToken);
 
         return $this->redirectToRoute('app_check_email');
     }

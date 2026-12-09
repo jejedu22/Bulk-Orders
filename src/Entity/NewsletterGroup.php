@@ -27,7 +27,7 @@ class NewsletterGroup
 
     #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'newsletterGroups')]
     #[ORM\JoinTable(name: 'newsletter_group_user')]
-    #[ORM\OrderBy(['nom' => 'ASC', 'prenom' => 'ASC'])]
+    #[ORM\OrderBy(['nom' => \SortDirection::Ascending, 'prenom' => \SortDirection::Ascending])]
     private $users;
 
     public function __construct()

@@ -44,7 +44,7 @@ class PosteBenevole
     private $besoin;
 
     #[ORM\OneToMany(targetEntity: InscriptionBenevole::class, mappedBy: 'poste', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending])]
     private $inscriptions;
 
     public function __construct(JourDistrib $jourDistrib)

@@ -1,4 +1,12 @@
 # Services de l'environnement de test
+
+# Dossiers propres aux tests : les tests y créent et y suppriment des fichiers.
+# Ces paramètres doivent être ici et non dans config/packages/test/, car
+# services.yaml est chargé après ce dossier et écraserait leur valeur.
+parameters:
+    logo_directory: '%kernel.project_dir%/var/test-logo'
+    newsletter_attachment_directory: '%kernel.project_dir%/var/test-attachments'
+
 services:
     App\Tests\HelloAssoHttpClient: ~
 

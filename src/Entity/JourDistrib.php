@@ -40,6 +40,13 @@ class JourDistrib
     #[ORM\Column(type: 'boolean')]
     private $limite;
 
+    // Plafonds par adhérent sur cette vente (toutes ses commandes additionnées) ; null = pas de limite
+    #[ORM\Column(type: 'float', nullable: true)]
+    private $maxPoidsParAdherent;
+
+    #[ORM\Column(type: 'float', nullable: true)]
+    private $maxMontantParAdherent;
+
     // Lieu de la distribution, affiché aux clients et aux bénévoles
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private $lieu;
@@ -212,6 +219,37 @@ class JourDistrib
         $this->dateLivraison = $dateLivraison;
 
         return $this;
+    }
+
+    /** Poids maximum (kg) qu'un adhérent peut commander sur cette vente ; null = pas de limite. */
+    public function getMaxPoidsParAdherent(): ?float
+    {
+        return $this->maxPoidsParAdherent;
+    }
+
+    public function setMaxPoidsParAdherent(?float $maxPoidsParAdherent): self
+    {
+        $this->maxPoidsParAdherent = $maxPoidsParAdherent ?: null;
+
+        return $this;
+    }
+
+    /** Montant maximum (€, prix initial) qu'un adhérent peut commander sur cette vente ; null = pas de limite. */
+    public function getMaxMontantParAdherent(): ?float
+    {
+        return $this->maxMontantParAdherent;
+    }
+
+    public function setMaxMontantParAdherent(?float $maxMontantParAdherent): self
+    {
+        $this->maxMontantParAdherent = $maxMontantParAdherent ?: null;
+
+        return $this;
+    }
+
+    public function hasPlafondAdherent(): bool
+    {
+        return null !== $this->maxPoidsParAdherent || null !== $this->maxMontantParAdherent;
     }
 
     public function getLimite(): ?bool

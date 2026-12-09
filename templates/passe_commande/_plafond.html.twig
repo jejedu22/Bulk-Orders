@@ -1,0 +1,5 @@
+{# Plafond par adhérent d'une vente, par exemple « 900,00 € maximum par adhérent » #}
+{%- set limites = [] -%}
+{%- if jour.maxMontantParAdherent is not null %}{% set limites = limites|merge([jour.maxMontantParAdherent|format_currency('EUR', locale='fr')]) %}{% endif -%}
+{%- if jour.maxPoidsParAdherent is not null %}{% set limites = limites|merge([jour.maxPoidsParAdherent|format_number(locale='fr') ~ ' kg']) %}{% endif -%}
+{{ limites|join(' et ') }} maximum par adhérent

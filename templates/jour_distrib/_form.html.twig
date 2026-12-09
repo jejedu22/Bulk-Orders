@@ -4,6 +4,10 @@
         <div class="col-sm-6">{{ form_row(form.datelivraison) }}</div>
     </div>
     {{ form_row(form.total) }}
+    <div class="form-row">
+        <div class="col-sm-6">{{ form_row(form.maxMontantParAdherent) }}</div>
+        <div class="col-sm-6">{{ form_row(form.maxPoidsParAdherent) }}</div>
+    </div>
     {{ form_row(form.lieu) }}
     <div class="d-flex flex-wrap" style="gap: 0 2rem">
         {{ form_row(form.limite) }}

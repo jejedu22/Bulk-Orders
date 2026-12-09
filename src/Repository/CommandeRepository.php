@@ -3,6 +3,8 @@
 namespace App\Repository;
 
 use App\Entity\Commande;
+use App\Entity\JourDistrib;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -17,6 +19,28 @@ class CommandeRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Commande::class);
+    }
+
+    /**
+     * Poids (kg) et montant (prix initial) déjà commandés par l'utilisateur sur
+     * cette vente, toutes commandes confondues.
+     *
+     * @return array{poids: float, montant: float}
+     */
+    public function totauxAdherent(User $user, JourDistrib $jourDistrib): array
+    {
+        $totaux = $this->createQueryBuilder('c')
+            ->select('COALESCE(SUM(lc.quantite * p.conditionnement), 0) AS poids, COALESCE(SUM(lc.quantite * p.prixInit), 0) AS montant')
+            ->join('c.ligneCommandes', 'lc')
+            ->join('lc.product', 'p')
+            ->andWhere('c.user = :user')
+            ->andWhere('c.jourDistrib = :jour')
+            ->setParameter('user', $user)
+            ->setParameter('jour', $jourDistrib)
+            ->getQuery()
+            ->getSingleResult();
+
+        return ['poids' => (float) $totaux['poids'], 'montant' => (float) $totaux['montant']];
     }
 
     public function testLigneNonLivree( Commande $commande )

@@ -193,6 +193,149 @@ class PasseCommandeTest extends WebTestCase
         $this->assertCount(0, $this->em()->getRepository(Commande::class)->findAll());
     }
 
+    private function jourAvecPlafond(?float $montant, ?float $poids, array $products): JourDistrib
+    {
+        $jour = $this->createJourDistrib($products);
+        $jour->setMaxMontantParAdherent($montant);
+        $jour->setMaxPoidsParAdherent($poids);
+        $this->em()->flush();
+
+        return $jour;
+    }
+
+    /** Espaces insécables des montants formatés (« 900,00 € ») remplacées par des espaces. */
+    private static function espaces(string $texte): string
+    {
+        return str_replace(["\u{202F}", "\u{00A0}"], ' ', $texte);
+    }
+
+    private function nbCommandes(): int
+    {
+        return \count($this->em()->getRepository(Commande::class)->findAll());
+    }
+
+    public function testAmountLimitPerMemberAddsUpAllOrdersOfTheSale(): void
+    {
+        // Exemple : 900 € par adhérent
+        $vin = $this->createProduct('Vin', 1, 300);
+        $huile = $this->createProduct('Huile', 1, 150);
+        $jour = $this->jourAvecPlafond(900, null, [$vin, $huile]);
+
+        $this->login($this->createUser());
+        $this->submitOrder($jour, [[$vin->getId(), 2]]);
+        $this->assertRedirectsTo('/commande/');
+
+        // 600 € déjà commandés : 2 × 300 € de plus ferait 1 200 €
+        $this->submitOrder($jour, [[$vin->getId(), 2]]);
+        $this->assertRedirectsTo('/new/'.$jour->getId());
+        $this->assertSame(1, $this->nbCommandes());
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.alert-warning', 'limitée à 900,00 € par adhérent');
+        $this->assertSelectorTextContains('.alert-warning', 'encore commander pour 300,00 €');
+
+        // Exactement le plafond : accepté
+        $this->submitOrder($jour, [[$huile->getId(), 2]]);
+        $this->assertRedirectsTo('/commande/');
+        $this->assertSame(2, $this->nbCommandes());
+    }
+
+    public function testWeightLimitPerMember(): void
+    {
+        $farine = $this->createProduct('Farine', 5, 10);
+        $jour = $this->jourAvecPlafond(null, 12, [$farine]);
+
+        $this->login($this->createUser());
+        $this->submitOrder($jour, [[$farine->getId(), 3]]);
+
+        $this->assertRedirectsTo('/new/'.$jour->getId());
+        $this->assertSame(0, $this->nbCommandes());
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.alert-warning', 'limitée à 12 kg par adhérent');
+
+        $this->submitOrder($jour, [[$farine->getId(), 2]]);
+        $this->assertRedirectsTo('/commande/');
+        $this->assertSame(1, $this->nbCommandes());
+    }
+
+    public function testLimitIsPerMember(): void
+    {
+        $vin = $this->createProduct('Vin', 1, 300);
+        $jour = $this->jourAvecPlafond(900, null, [$vin]);
+        $this->createCommande($this->createUser('autre@example.com'), $jour, [[$vin, 3]]);
+
+        // Un autre adhérent a déjà atteint 900 € : cela ne compte pas pour celui-ci
+        $this->login($this->createUser());
+        $this->submitOrder($jour, [[$vin->getId(), 3]]);
+
+        $this->assertRedirectsTo('/commande/');
+        $this->assertSame(2, $this->nbCommandes());
+    }
+
+    public function testRemainingAllowanceIsShown(): void
+    {
+        $vin = $this->createProduct('Vin', 1, 300);
+        $jour = $this->jourAvecPlafond(900, 10, [$vin]);
+        $user = $this->createUser();
+        $this->createCommande($user, $jour, [[$vin, 1]]);
+
+        $this->login($user);
+        $crawler = $this->client->request('GET', '/');
+        $this->assertStringContainsString('900,00 € et 10 kg maximum par adhérent', self::espaces($crawler->filter('.tile')->text()));
+
+        $crawler = $this->client->request('GET', '/new/'.$jour->getId());
+        $this->assertStringContainsString('600,00 € et 9 kg', self::espaces($crawler->filter('#plafond-adherent')->text()));
+        $form = $crawler->filter('#order-form');
+        $this->assertEquals(600, $form->attr('data-max-amount'));
+        $this->assertEquals(9, $form->attr('data-max-weight'));
+    }
+
+    public function testSaleIsNoLongerOfferedOnceTheLimitIsReached(): void
+    {
+        $vin = $this->createProduct('Vin', 1, 300);
+        $jour = $this->jourAvecPlafond(900, null, [$vin]);
+        $user = $this->createUser();
+        $this->createCommande($user, $jour, [[$vin, 3]]);
+
+        $this->login($user);
+        $crawler = $this->client->request('GET', '/');
+
+        $this->assertCount(0, $crawler->filter(sprintf('a[href="/new/%d"]', $jour->getId())));
+        $this->assertSelectorTextContains('.tile-foot', 'Plafond par adhérent atteint');
+    }
+
+    public function testTotalWeightOfTheSaleStillAppliesUnderTheMemberLimit(): void
+    {
+        // Vente de 20 kg au total, dont 15 kg déjà commandés ; plafond de 50 kg par adhérent
+        $farine = $this->createProduct('Farine', 5, 10);
+        $jour = $this->createJourDistrib([$farine], 20);
+        $jour->setMaxPoidsParAdherent(50);
+        $this->em()->flush();
+        $this->createCommande($this->createUser('autre@example.com'), $jour, [[$farine, 3]]);
+
+        // 10 kg : sous le plafond de l'adhérent, mais au-delà des 5 kg restants de la vente
+        $this->login($this->createUser());
+        $this->submitOrder($jour, [[$farine->getId(), 2]]);
+
+        $this->assertRedirectsTo('/');
+        $this->assertSame(1, $this->nbCommandes());
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.alert-warning', 'limite de poids disponible');
+    }
+
+    public function testNoLimitByDefault(): void
+    {
+        $vin = $this->createProduct('Vin', 1, 300);
+        $jour = $this->createJourDistrib([$vin]);
+
+        $this->login($this->createUser());
+        $crawler = $this->client->request('GET', '/new/'.$jour->getId());
+        $this->assertCount(0, $crawler->filter('#plafond-adherent'));
+        $this->assertSame('', $crawler->filter('#order-form')->attr('data-max-amount'));
+
+        $this->submitOrder($jour, [[$vin->getId(), 10]]);
+        $this->assertRedirectsTo('/commande/');
+    }
+
     public function testUnknownDistributionDayReturns404(): void
     {
         $this->login($this->createUser());

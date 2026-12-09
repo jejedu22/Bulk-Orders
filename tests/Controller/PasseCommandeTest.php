@@ -303,6 +303,25 @@ class PasseCommandeTest extends WebTestCase
         $this->assertSelectorTextContains('.tile-foot', 'Plafond par adhérent atteint');
     }
 
+    public function testTotalWeightOfTheSaleStillAppliesUnderTheMemberLimit(): void
+    {
+        // Vente de 20 kg au total, dont 15 kg déjà commandés ; plafond de 50 kg par adhérent
+        $farine = $this->createProduct('Farine', 5, 10);
+        $jour = $this->createJourDistrib([$farine], 20);
+        $jour->setMaxPoidsParAdherent(50);
+        $this->em()->flush();
+        $this->createCommande($this->createUser('autre@example.com'), $jour, [[$farine, 3]]);
+
+        // 10 kg : sous le plafond de l'adhérent, mais au-delà des 5 kg restants de la vente
+        $this->login($this->createUser());
+        $this->submitOrder($jour, [[$farine->getId(), 2]]);
+
+        $this->assertRedirectsTo('/');
+        $this->assertSame(1, $this->nbCommandes());
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.alert-warning', 'limite de poids disponible');
+    }
+
     public function testNoLimitByDefault(): void
     {
         $vin = $this->createProduct('Vin', 1, 300);

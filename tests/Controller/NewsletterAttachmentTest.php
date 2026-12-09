@@ -7,6 +7,7 @@ use App\Entity\Newsletter;
 use App\Entity\NewsletterAttachment;
 use App\Entity\User;
 use App\Tests\WebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Mime\Email;
@@ -264,9 +265,7 @@ class NewsletterAttachmentTest extends WebTestCase
         $this->assertCount(0, $this->storedFiles());
     }
 
-    /**
-     * @dataProvider rejectedFiles
-     */
+    #[DataProvider('rejectedFiles')]
     public function testRejectedFiles(string $name, string $content, string $mime, string $expectedPattern): void
     {
         $this->login($this->admin);

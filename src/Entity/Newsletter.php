@@ -39,7 +39,7 @@ class Newsletter
     // Groupes destinataires ; aucun = tous les abonnés
     #[ORM\ManyToMany(targetEntity: NewsletterGroup::class)]
     #[ORM\JoinTable(name: 'newsletter_target_group')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
     private $groups;
 
     // Historique : supprimé avec la newsletter
@@ -53,7 +53,7 @@ class Newsletter
 
     // Pièces jointes : supprimées avec la newsletter (ou retirées une à une)
     #[ORM\OneToMany(targetEntity: NewsletterAttachment::class, mappedBy: 'newsletter', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private $attachments;
 
     // Uniquement les adhérents à jour (adhésion couvrant le jour de l'envoi),

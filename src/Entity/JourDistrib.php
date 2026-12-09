@@ -19,7 +19,7 @@ class JourDistrib
 
     /** La commande la plus récente en premier */
     #[ORM\OneToMany(targetEntity: Commande::class, mappedBy: 'jourDistrib', cascade: ['persist', 'remove'])]
-    #[ORM\OrderBy(['date' => 'DESC', 'id' => 'DESC'])]
+    #[ORM\OrderBy(['date' => \SortDirection::Descending, 'id' => \SortDirection::Descending])]
     private $commandes;
 
     #[ORM\Column(type: 'float')]
@@ -52,11 +52,11 @@ class JourDistrib
     private $lieu;
 
     #[ORM\OneToMany(targetEntity: CreneauRetrait::class, mappedBy: 'jourDistrib', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['debut' => 'ASC'])]
+    #[ORM\OrderBy(['debut' => \SortDirection::Ascending])]
     private $creneaux;
 
     #[ORM\OneToMany(targetEntity: PosteBenevole::class, mappedBy: 'jourDistrib', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['debut' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['debut' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private $postes;
 
     public function __construct()

@@ -5,6 +5,7 @@ namespace App\Tests\Service;
 use App\Entity\Newsletter;
 use App\Entity\NewsletterAttachment;
 use App\Service\NewsletterAttachments;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -50,9 +51,7 @@ class NewsletterAttachmentsTest extends TestCase
         $this->assertSame([], $service->missing($newsletter));
     }
 
-    /**
-     * @dataProvider names
-     */
+    #[DataProvider('names')]
     public function testOriginalNameIsSanitized(string $given, string $expected): void
     {
         $attachment = (new NewsletterAttachments($this->directory))->store(new Newsletter(), $this->upload($given));

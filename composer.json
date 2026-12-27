@@ -5,7 +5,7 @@
         "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
-        "almasaeed2010/adminlte": "~3.0",
+        "almasaeed2010/adminlte": "~4.10",
         "doctrine/dbal": "^4.2",
         "doctrine/doctrine-bundle": "^2.13",
         "doctrine/doctrine-migrations-bundle": "^3.4",

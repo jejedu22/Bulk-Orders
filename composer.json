@@ -7,7 +7,7 @@
         "ext-iconv": "*",
         "almasaeed2010/adminlte": "~3.0",
         "doctrine/dbal": "^4.2",
-        "doctrine/doctrine-bundle": "^2.13",
+        "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^3.4",
         "doctrine/orm": "^3.3",
         "ninsuo/symfony-collection": "dev-master",
